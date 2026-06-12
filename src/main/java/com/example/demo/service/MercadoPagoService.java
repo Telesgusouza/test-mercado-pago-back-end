@@ -2,10 +2,14 @@ package com.example.demo.service;
 
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import com.example.demo.entity.Product;
+import com.example.demo.repositories.ProductRepository;
 import com.mercadopago.MercadoPagoConfig;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.client.payment.PaymentCreateRequest;
@@ -21,6 +25,9 @@ public class MercadoPagoService {
 	
 	@Value("${mercado.pago.token}")
 	private String accessToken;
+	
+	@Autowired
+	private ProductRepository productRepository;
 	
 	
 	public Preference createPreference() throws Exception {
@@ -43,7 +50,6 @@ public class MercadoPagoService {
 	
 
 	public String processPaymentPix(String token, String paymentMethodId, String email) throws Exception {
-//		public Payment processPayment(String token, String paymentMethodId, String email) throws Exception {
         MercadoPagoConfig.setAccessToken(accessToken);
 
         PaymentClient client = new PaymentClient();
@@ -63,17 +69,6 @@ public class MercadoPagoService {
     	                .build())
     	        .build();
 
-//
-//        // Monta a requisição de pagamento
-//        PaymentCreateRequest request = PaymentCreateRequest.builder()
-//                .transactionAmount(new BigDecimal("1.00"))
-//                .token(token)
-//                .description("Produto Exemplo")
-//                .installments(1)
-//                .paymentMethodId(paymentMethodId)
-//                .payer(payer)
-//                .build();
-
         // Cria o pagamento
         Payment payment = client.create(request);
         
@@ -85,13 +80,18 @@ public class MercadoPagoService {
                                      .getTransactionData()
                                      .getQrCodeBase64();
 
-//        return payment; // contém status: approved, rejected, pending
         return qrCodeBase64;
     }
 	
 
-//	public String processPayment(String token, String paymentMethodId, String email) throws Exception {
-		public Payment processPayment(String token, String paymentMethodId, String email) throws Exception {
+	public Payment processPayment(String token, String paymentMethodId, String email, Integer amount, UUID id) throws Exception {
+		
+		Product product = this.productRepository.findById(id).orElseThrow(() -> new RuntimeException("Product not find"));
+		
+		if (amount > product.getAmount()) {
+			throw new RuntimeException("Exceeds the existing quantity.");
+		}
+		
         MercadoPagoConfig.setAccessToken(accessToken);
 
         PaymentClient client = new PaymentClient();
@@ -102,21 +102,12 @@ public class MercadoPagoService {
       .email(email)
       .build();
       
-//      PaymentCreateRequest request = PaymentCreateRequest.builder()
-//    	        .transactionAmount(new BigDecimal("100.00"))
-//    	        .description("Produto Exemplo")
-//    	        .paymentMethodId("pix")
-//    	        .payer(PaymentPayerRequest.builder()
-//    	                .email("telesgusouza@gmail.com") // email válido
-//    	                .build())
-//    	        .build();
 
-//
         // Monta a requisição de pagamento
         PaymentCreateRequest request = PaymentCreateRequest.builder()
-                .transactionAmount(new BigDecimal("1.00"))
+                .transactionAmount(new BigDecimal(product.getValue()))
                 .token(token)
-                .description("Produto Exemplo")
+                .description(product.getDescription())
                 .installments(1)
                 .paymentMethodId(paymentMethodId)
                 .payer(payer)
@@ -124,6 +115,11 @@ public class MercadoPagoService {
 
         // Cria o pagamento
         Payment payment = client.create(request);
+        
+        if (payment.getStatus().equalsIgnoreCase("approved")) {
+        	product.setAmount(product.getAmount() - amount);
+        	this.productRepository.save(product);
+        }
         
         return payment; // contém status: approved, rejected, pending
     }

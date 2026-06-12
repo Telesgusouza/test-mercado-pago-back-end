@@ -1,8 +1,11 @@
 package com.example.demo.resource;
 
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,15 +37,13 @@ public class MercadoPagoController {
 		
 		String response = this.mercadoPagoService.processPaymentPix(data.token(), data.paymentMethodId(), data.email());			
 		
-//		String response = this.mercadoPagoService.processPayment(data.token(), data.paymentMethodId(), data.email());
-		
 		return ResponseEntity.ok().body(response);
 	}
 	
-	@PostMapping("/payment")
-	public ResponseEntity<Payment> postMethodName(@RequestBody MercadoPagoRequestDTO data) throws Exception {
+	@PostMapping("/payment/{id}")
+	public ResponseEntity<Payment> postMethodName(@RequestBody MercadoPagoRequestDTO data, @PathVariable UUID id) throws Exception {
 		
-		Payment response = this.mercadoPagoService.processPayment(data.token(), data.paymentMethodId(), data.email());			
+		Payment response = this.mercadoPagoService.processPayment(data.token(), data.paymentMethodId(), data.email(), data.amount(),id);			
 		
 		return ResponseEntity.ok().body(response);
 	}

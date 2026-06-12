@@ -1,5 +1,5 @@
 package com.example.demo.dto;
 
-public record MercadoPagoRequestDTO(String token, String paymentMethodId, String email) {
+public record MercadoPagoRequestDTO(String token, String paymentMethodId, String email, Integer amount) {
 
 }
